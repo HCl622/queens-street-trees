@@ -7,7 +7,7 @@
 - [NYC Parks 2015 Street Tree Census](https://data.cityofnewyork.us/Environment/2015-Street-Tree-Census-Tree-Data/uvpi-gqnh/about_data)。Socrata API 数据集 uvpi-gqnh，筛选 borough 为 Queens 后按 tree_id 升序分页。下载字段为 tree_id、status、spc_latin、spc_common、nta、nta_name、latitude、longitude、created_at。
 - [NYC Department of City Planning 2010 NTA](https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Neighborhood_Tabulation_Areas_2010/FeatureServer/0)。取 BoroCode=4，以 EPSG:4326 导出 GeoJSON。
 - 以普查表自带的 NTA 代码关联边界。排除非存活记录、无法匹配的 NTA、机场及公园墓地等特殊统计区（QN98/QN99）、缺少学名的记录。按学名计数；最高频树种株数除以该社区有效株数。有效记录少于 30 株时不作分级。
-- 五档阈值为 15%、20%、25%、30%。特殊统计区及有效记录不足的区域统一用灰色。图面显示的是普查时的行道树构成。
+- 五档阈值为 13%、14%、16%、19%，取 56 个纳入分级社区的五分位数并四舍五入为整数百分比。特殊统计区及有效记录不足的区域统一用灰色。图面显示的是普查时的行道树构成。
 - data/summary.json 保存纳入、排除及社区统计，data/queens.geojson 保存专题图层。
 
 ## 运行和复现

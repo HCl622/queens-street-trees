@@ -3,11 +3,11 @@ import { MAPTILER_KEY } from "./config.js";
 const byId = id => document.getElementById(id);
 const count = new Intl.NumberFormat("zh-CN");
 const bins = [
-  { minimum: 0, color: "#e1f0d8", label: "< 15%" },
-  { minimum: 15, color: "#acd5a5", label: "15%–<20%" },
-  { minimum: 20, color: "#70ae80", label: "20%–<25%" },
-  { minimum: 25, color: "#378457", label: "25%–<30%" },
-  { minimum: 30, color: "#14543a", label: "≥ 30%" },
+  { minimum: 0, color: "#e1f0d8", label: "< 13%" },
+  { minimum: 13, color: "#acd5a5", label: "13%–<14%" },
+  { minimum: 14, color: "#70ae80", label: "14%–<16%" },
+  { minimum: 16, color: "#378457", label: "16%–<19%" },
+  { minimum: 19, color: "#14543a", label: "≥ 19%" },
 ];
 const missing = "#cdd5d2";
 const bounds = [[-73.970, 40.535], [-73.690, 40.815]];
@@ -127,7 +127,7 @@ async function initialize() {
   function announceStatus() {
     mapStatus.textContent = fallback ? "底图未连接 · 专题图层可用" : "";
   }
-  map.on("error", event => {
+  map.on("error", () => {
     if (!fallback && !map.getSource("districts")) {
       fallback = true;
       map.setStyle(defaultStyle);
