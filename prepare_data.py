@@ -22,6 +22,7 @@ def main():
     assert all(item["geometry"]["type"] in {"Polygon", "MultiPolygon"} for item in features)
     species_by_area = defaultdict(Counter)
     names_by_species = defaultdict(Counter)
+    route_points = defaultdict(lambda: defaultdict(list))
     living_by_area = Counter()
     exclusions = Counter()
     identifiers = set()
@@ -45,6 +46,14 @@ def main():
                 living_by_area[code] += 1
                 if latin:
                     species_by_area[code][latin] += 1
+                    try:
+                        longitude = float(row["longitude"])
+                        latitude = float(row["latitude"])
+                    except (TypeError, ValueError):
+                        pass
+                    else:
+                        if -74 < longitude < -73.6 and 40.45 < latitude < 40.9:
+                            route_points[latin][code].append([round(longitude, 6), round(latitude, 6)])
                     common = row["spc_common"].strip()
                     if common:
                         names_by_species[latin][common] += 1
@@ -54,6 +63,15 @@ def main():
     common_names = {
         latin: sorted(names, key=lambda name: (-names[name], name))[0]
         for latin, names in names_by_species.items()
+    }
+    route_species = sorted(
+        ({"latin": latin, "name": common_names.get(latin, latin)} for latin in route_points),
+        key=lambda species: (species["name"].casefold(), species["latin"]),
+    )
+    route_trees = {
+        latin: {code: {"count": species_by_area[code][latin], "points": points}
+                for code, points in sorted(by_area.items())}
+        for latin, by_area in sorted(route_points.items())
     }
     census_total = 0
     areas = []
@@ -81,14 +99,16 @@ def main():
     summary = {
         "rawRecords": len(identifiers), "includedTrees": census_total,
         "minTrees": MIN_TREES, "firstDate": first_date, "lastDate": last_date,
-        "exclusions": exclusions, "areas": areas,
+        "exclusions": exclusions, "areas": areas, "routeSpecies": route_species,
     }
     args.output.mkdir(parents=True, exist_ok=True)
-    for filename, payload in [("queens.geojson", boundary), ("summary.json", summary)]:
+    for filename, payload in [
+        ("queens.geojson", boundary), ("summary.json", summary), ("route-trees.json", route_trees),
+    ]:
         (args.output / filename).write_text(
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
         )
-    print(json.dumps({key: value for key, value in summary.items() if key != "areas"}))
+    print(json.dumps({key: value for key, value in summary.items() if key not in {"areas", "routeSpecies"}}))
     print(f"Boundaries: {len(areas)}. Eligible neighborhoods: "
           f"{sum(area['status'] == 'ok' for area in areas)}.")
 

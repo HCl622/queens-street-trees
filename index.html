@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>这个街区种了什么树？ | 皇后区行道树地图</title>
+  <title>什么树？ | 皇后区行道树地图</title>
   <link rel="stylesheet" href="https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.css">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./style.css">
@@ -12,7 +12,7 @@
 <body>
   <header class="masthead">
     <p class="eyebrow">纽约 · 皇后区 / QUEENS</p>
-    <h1>这个街区种了什么树？</h1>
+    <h1>什么树？</h1>
     <p class="intro">2015 年行道树普查 · 比较不同社区的树种构成</p>
   </header>
   <main>
@@ -22,10 +22,44 @@
         <strong>最常见树种占比</strong>
         <div id="legend-items"></div>
       </div>
-      <button id="reset-map" type="button" disabled>全区视图</button>
+      <div class="map-tools">
+        <label for="basemap">底图</label>
+        <select id="basemap" disabled>
+          <option value="light">浅色</option>
+          <option value="streets">街道</option>
+          <option value="satellite">遥感影像</option>
+          <option value="hybrid">影像＋标注</option>
+        </select>
+        <button id="reset-map" type="button" disabled>全区视图</button>
+      </div>
       <p id="map-state" role="status">正在加载地图…</p>
     </section>
     <aside class="panel" aria-label="社区对比">
+      <section class="route-panel" aria-labelledby="route-heading">
+        <h2 id="route-heading">步行找树</h2>
+        <form id="route-form">
+          <div class="route-actions">
+            <button id="route-pick" type="button" aria-pressed="false" disabled>在地图上选出发点</button>
+            <button id="route-clear" type="button" disabled>清除</button>
+          </div>
+          <div class="selectors">
+            <label for="route-species">树种</label>
+            <select id="route-species" disabled><option value="">请选择树种</option></select>
+            <label for="route-criterion">目的地</label>
+            <select id="route-criterion" disabled>
+              <option value="closest">最近的街区</option>
+              <option value="most">该树种最多的街区</option>
+            </select>
+          </div>
+          <button id="route-submit" type="submit" disabled>规划步行路线</button>
+        </form>
+        <p id="route-result" role="status">先在地图上选一个出发点。</p>
+        <details class="route-method">
+          <summary>最近街区的定义与路线来源</summary>
+          <p>最近按出发点到所选树种普查点的直线距离确定。数量最多时，按街区的普查株数选址，并前往该街区内直线距离最近的记录点。蓝色点为出发位置，橙色点为树木位置。树木位置来自 2015 年行道树普查。</p>
+          <p>步行路线由 <a href="https://routing.openstreetmap.de/about.html">FOSSGIS / OSRM</a> 计算，路网数据 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>。<a href="https://www.openstreetmap.org/fixthemap">纠正地图</a>。</p>
+        </details>
+      </section>
       <h2>比较两个社区</h2>
       <p class="instruction">在下拉框选择，或直接点击地图上的社区。</p>
       <div class="selectors">

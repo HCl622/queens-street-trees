@@ -29,7 +29,7 @@ jobs:
           MAPTILER_BROWSER_KEY: ${{ secrets.MAPTILER_BROWSER_KEY }}
         run: |
           mkdir _site
-          cp index.html style.css app.js config.js _site/
+          cp index.html style.css app.js config.js routing.js _site/
           cp -R data _site/
           python - <<'PY'
           import json

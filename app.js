@@ -1,4 +1,5 @@
 import { MAPTILER_KEY } from "./config.js";
+import { setupRouting } from "./routing.js";
 
 const byId = id => document.getElementById(id);
 const count = new Intl.NumberFormat("zh-CN");
@@ -112,11 +113,17 @@ async function initialize() {
     "https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.min.mjs"
   );
   const hasKey = Boolean(MAPTILER_KEY);
+  const styles = {
+    light: MapStyle.DATAVIZ.LIGHT, streets: MapStyle.STREETS,
+    satellite: MapStyle.SATELLITE, hybrid: MapStyle.HYBRID,
+  };
+  const basemap = byId("basemap");
+  basemap.disabled = !hasKey;
   config.apiKey = MAPTILER_KEY;
   config.session = hasKey;
   map = new MapTilerMap({
     container: "map", bounds, fitBoundsOptions: { padding: 30 },
-    style: hasKey ? MapStyle.DATAVIZ.LIGHT : defaultStyle,
+    style: hasKey ? styles.light : defaultStyle,
     navigationControl: false, geolocateControl: false, scaleControl: false,
     maptilerLogo: hasKey, maxZoom: 16, minZoom: 8,
   });
@@ -124,13 +131,19 @@ async function initialize() {
   map.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
   const mapStatus = byId("map-state");
   let fallback = !hasKey;
+  const routing = setupRouting(map, areas, data.routeSpecies ?? [], () => readJson("./data/route-trees.json"));
+  basemap.addEventListener("change", () => {
+    fallback = false;
+    mapStatus.textContent = "正在切换底图…";
+    map.setStyle(styles[basemap.value], { diff: false });
+  });
   function announceStatus() {
     mapStatus.textContent = fallback ? "底图未连接 · 专题图层可用" : "";
   }
   map.on("error", () => {
     if (!fallback && !map.getSource("districts")) {
       fallback = true;
-      map.setStyle(defaultStyle);
+      map.setStyle(defaultStyle, { diff: false });
     }
     if (map.getSource("districts")) {
       mapStatus.textContent = "部分地图资源暂未加载";
@@ -139,15 +152,16 @@ async function initialize() {
   map.on("style.load", () => {
     if (map.getSource("districts")) return;
     map.addSource("districts", { type: "geojson", data: geometry });
+    const imagery = !fallback && ["satellite", "hybrid"].includes(basemap.value);
     const ramp = ["step", ["get", "share"], bins[0].color,
       ...bins.slice(1).flatMap(bin => [bin.minimum, bin.color])];
     map.addLayer({
       id: "district-fill", type: "fill", source: "districts",
-      paint: { "fill-color": ["case", ["<", ["get", "share"], 0], missing, ramp], "fill-opacity": .76 },
+      paint: { "fill-color": ["case", ["<", ["get", "share"], 0], missing, ramp], "fill-opacity": imagery ? .53 : .76 },
     });
     map.addLayer({
       id: "district-edge", type: "line", source: "districts",
-      paint: { "line-color": "#355746", "line-width": .8, "line-opacity": .7 },
+      paint: { "line-color": imagery ? "#fff" : "#355746", "line-width": .8, "line-opacity": .7 },
     });
     ["#325b96", "#94451f"].forEach((color, index) => {
       map.addLayer({
@@ -156,10 +170,14 @@ async function initialize() {
         paint: { "line-color": color, "line-width": 3.5 },
       });
     });
+    routing.addLayers();
     announceStatus();
   });
-  map.on("click", "district-fill", event => {
-    const { code, status } = event.features[0].properties;
+  map.on("click", event => {
+    if (routing.useMapClick(event.lngLat) || !map.getLayer("district-fill")) return;
+    const [district] = map.queryRenderedFeatures(event.point, { layers: ["district-fill"] });
+    if (!district) return;
+    const { code, status } = district.properties;
     if (status === "special") {
       mapStatus.textContent = "此区域为机场或公园等特殊统计区。";
       return;
@@ -167,15 +185,19 @@ async function initialize() {
     announceStatus();
     if (!active.includes(code)) updateSelection(active[0] ? 1 : 0, code);
   });
-  map.on("mouseenter", "district-fill", () => { map.getCanvas().style.cursor = "pointer"; });
-  map.on("mouseleave", "district-fill", () => { map.getCanvas().style.cursor = ""; });
+  map.on("mouseenter", "district-fill", () => {
+    if (!routing.choosing()) map.getCanvas().style.cursor = "pointer";
+  });
+  map.on("mouseleave", "district-fill", () => {
+    if (!routing.choosing()) map.getCanvas().style.cursor = "";
+  });
   byId("reset-map").disabled = false;
   byId("reset-map").addEventListener("click", () => {
     map.fitBounds(bounds, { padding: 30, duration: 350 });
   });
 }
 
-for (const { color, label } of [...bins, { color: missing, label: "记录不足或特殊区" }]) {
+for (const { color, label } of [...bins, { color: missing, label: "Null" }]) {
   const row = element("div", undefined, "legend-row");
   const swatch = element("span", undefined, "swatch");
   swatch.style.backgroundColor = color;
