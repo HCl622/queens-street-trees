@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>哪种树撑起了一条街？ | 皇后区行道树地图</title>
+  <link rel="stylesheet" href="https://cdn.maptiler.com/maptiler-sdk-js/v5.0.0/maptiler-sdk.css">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <p class="eyebrow">纽约 · 皇后区 / QUEENS</p>
+    <h1>哪种树撑起了一条街？</h1>
+    <p class="intro">2015 年行道树普查 · 比较不同社区的树种构成</p>
+  </header>
+  <main>
+    <section class="map-card" aria-label="皇后区社区分级设色地图">
+      <div id="map" aria-label="行道树树种集中度地图"></div>
+      <div class="legend">
+        <strong>最常见树种占比</strong>
+        <div id="legend-items"></div>
+      </div>
+      <button id="reset-map" type="button" disabled>全区视图</button>
+      <p id="map-state" role="status">正在加载地图…</p>
+    </section>
+    <aside class="panel" aria-label="社区对比">
+      <h2>比较两个社区</h2>
+      <p class="instruction">在下拉框选择，或直接点击地图上的社区。</p>
+      <div class="selectors">
+        <label for="area-a"><span class="badge a">A</span> 社区 A</label>
+        <select id="area-a" disabled><option value="">请选择社区</option></select>
+        <label for="area-b"><span class="badge b">B</span> 社区 B</label>
+        <select id="area-b" disabled><option value="">请选择社区</option></select>
+      </div>
+      <p id="comparison" aria-live="polite"></p>
+      <div id="details" class="details" aria-live="polite"></div>
+      <details class="method">
+        <summary>统计口径与数据来源</summary>
+        <p id="method-summary"></p>
+        <p>分母为社区内存活且已识别树种的行道树。排除机场及公园、墓地等特殊统计区。有效记录少于 30 株的社区以灰色标示。统计结果反映普查时点的行道树构成。</p>
+        <ul>
+          <li><a href="https://data.cityofnewyork.us/Environment/2015-Street-Tree-Census-Tree-Data/uvpi-gqnh/about_data">NYC Parks · 2015 年行道树普查</a></li>
+          <li><a href="https://services5.arcgis.com/GfwWNkhOj9bNBqoJ/arcgis/rest/services/NYC_Neighborhood_Tabulation_Areas_2010/FeatureServer/0">NYC Planning · 2010 NTA 社区边界</a></li>
+        </ul>
+      </details>
+    </aside>
+  </main>
+  <noscript>请启用 JavaScript 以使用交互地图。</noscript>
+</body>
+</html>

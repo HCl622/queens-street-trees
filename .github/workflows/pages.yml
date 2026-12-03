@@ -1,0 +1,52 @@
+name: Publish Queens street tree map
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Prepare static site
+        env:
+          MAPTILER_BROWSER_KEY: ${{ secrets.MAPTILER_BROWSER_KEY }}
+        run: |
+          mkdir _site
+          cp index.html style.css app.js config.js _site/
+          cp -R data _site/
+          python - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          key = os.environ["MAPTILER_BROWSER_KEY"].strip()
+          if key and not re.fullmatch(r"[A-Za-z0-9_-]+", key):
+              raise SystemExit("Invalid MapTiler browser key format.")
+          Path("_site/config.js").write_text(
+              "export const MAPTILER_KEY = " + json.dumps(key) + ";\n",
+              encoding="utf-8",
+          )
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v5
+        id: deployment
