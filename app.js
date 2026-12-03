@@ -1,5 +1,5 @@
 import { MAPTILER_KEY } from "./config.js";
-import { setupRouting } from "./routing.js";
+import { setupRouting } from "./routing.js?v=walking-1";
 
 const byId = id => document.getElementById(id);
 const count = new Intl.NumberFormat("zh-CN");
@@ -95,7 +95,7 @@ async function readJson(path) {
 
 async function initialize() {
   const [data, geometry] = await Promise.all([
-    readJson("./data/summary.json"), readJson("./data/queens.geojson"),
+    readJson("./data/summary.json?v=walking-1"), readJson("./data/queens.geojson"),
   ]);
   areas = new Map(data.areas.map(area => [area.code, area]));
   const available = data.areas.filter(area => area.status !== "special")
@@ -118,7 +118,7 @@ async function initialize() {
     satellite: MapStyle.SATELLITE, hybrid: MapStyle.HYBRID,
   };
   const basemap = byId("basemap");
-  basemap.disabled = !hasKey;
+  if (basemap) basemap.disabled = !hasKey;
   config.apiKey = MAPTILER_KEY;
   config.session = hasKey;
   map = new MapTilerMap({
@@ -131,8 +131,10 @@ async function initialize() {
   map.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
   const mapStatus = byId("map-state");
   let fallback = !hasKey;
-  const routing = setupRouting(map, areas, data.routeSpecies ?? [], () => readJson("./data/route-trees.json"));
-  basemap.addEventListener("change", () => {
+  const routing = basemap
+    ? setupRouting(map, areas, data.routeSpecies ?? [], () => readJson("./data/route-trees.json"))
+    : null;
+  basemap?.addEventListener("change", () => {
     fallback = false;
     mapStatus.textContent = "正在切换底图…";
     map.setStyle(styles[basemap.value], { diff: false });
@@ -152,7 +154,7 @@ async function initialize() {
   map.on("style.load", () => {
     if (map.getSource("districts")) return;
     map.addSource("districts", { type: "geojson", data: geometry });
-    const imagery = !fallback && ["satellite", "hybrid"].includes(basemap.value);
+    const imagery = !fallback && ["satellite", "hybrid"].includes(basemap?.value);
     const ramp = ["step", ["get", "share"], bins[0].color,
       ...bins.slice(1).flatMap(bin => [bin.minimum, bin.color])];
     map.addLayer({
@@ -170,11 +172,11 @@ async function initialize() {
         paint: { "line-color": color, "line-width": 3.5 },
       });
     });
-    routing.addLayers();
+    routing?.addLayers();
     announceStatus();
   });
   map.on("click", event => {
-    if (routing.useMapClick(event.lngLat) || !map.getLayer("district-fill")) return;
+    if (routing?.useMapClick(event.lngLat) || !map.getLayer("district-fill")) return;
     const [district] = map.queryRenderedFeatures(event.point, { layers: ["district-fill"] });
     if (!district) return;
     const { code, status } = district.properties;
@@ -186,10 +188,10 @@ async function initialize() {
     if (!active.includes(code)) updateSelection(active[0] ? 1 : 0, code);
   });
   map.on("mouseenter", "district-fill", () => {
-    if (!routing.choosing()) map.getCanvas().style.cursor = "pointer";
+    if (!routing?.choosing()) map.getCanvas().style.cursor = "pointer";
   });
   map.on("mouseleave", "district-fill", () => {
-    if (!routing.choosing()) map.getCanvas().style.cursor = "";
+    if (!routing?.choosing()) map.getCanvas().style.cursor = "";
   });
   byId("reset-map").disabled = false;
   byId("reset-map").addEventListener("click", () => {
